@@ -194,7 +194,9 @@ export const CAMPUS_LOCATIONS: CampusLocation[] = [
     zone: 'center',
     zoneLabel: 'โซนกลาง',
     category: 'building',
-    accentColor: '#475569',
+    accentColor: '#7c3aed',
+    labelTextColor: '#7c3aed',
+    nightTextColor: '#c084fc',
     description:
       'หอประชุมอเนกประสงค์ขนาดใหญ่สำหรับจัดพิธีการ ประชุมผู้ปกครอง และเป็นสนามฝึกซ้อมกีฬาเทเบิลเทนนิสในร่ม เว้นระยะห่างจากอาคาร 3 สักเพชร ~20 เมตร',
     highlights: ['โถงประชุมขนาดใหญ่', 'พื้นที่กีฬาเทเบิลเทนนิส', 'ถนนลาดยางเชื่อมสู่สนามบาสเกตบอล'],
