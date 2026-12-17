@@ -1,0 +1,6 @@
+{
+  "name": "แผนที่ 3 มิติ โรงเรียนห้วยสักวิทยาคม",
+  "description": "เว็บแอปพลิเคชันแผนที่โรงเรียนห้วยสักวิทยาคมแบบ 3 มิติ สไตล์ Low-Poly โต้ตอบได้ พร้อมระบบปรับเวลากลางวัน-กลางคืนและป้ายชื่ออาคารภาษาไทย",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
