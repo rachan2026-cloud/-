@@ -512,8 +512,8 @@ export default function SchoolMapApp() {
             })}
           </div>
 
-          {/* Toggle Floating Labels & Reset View */}
-          <div className={`pt-3 border-t flex flex-col gap-1.5 ${dividerBorder}`}>
+          {/* Toggle Floating Labels & Traffic/Parking Legend */}
+          <div className={`pt-3 border-t flex flex-col gap-2 ${dividerBorder}`}>
             <button
               type="button"
               onClick={() => setShowLabels((v) => !v)}
@@ -525,6 +525,38 @@ export default function SchoolMapApp() {
               </span>
               <span className={`text-[11px] ${mutedText}`}>{showLabels ? 'เปิด' : 'ปิด'}</span>
             </button>
+
+            <div className={`pt-2 border-t space-y-1 ${dividerBorder}`}>
+              <div className={`text-[11px] font-semibold font-display ${mutedText}`}>
+                สัญลักษณ์จราจรและที่จอดรถ
+              </div>
+              {[
+                { id: 'no-parking-zone', label: 'ห้ามจอด / ห้ามจอดตลอดแนว', swatch: '#dc2626' },
+                { id: 'parking-director', label: 'ที่จอดรถผู้อำนวยการ', swatch: '#2563eb' },
+                { id: 'parking-deputy', label: 'ที่จอดรถรองผู้อำนวยการ', swatch: '#eab308' },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleFocusLocation(item.id)}
+                  className={`w-full flex items-center gap-2 px-2 py-1 rounded-lg text-[11px] font-medium font-display text-left transition-colors cursor-pointer ${
+                    selectedId === item.id
+                      ? period.isNight
+                        ? 'bg-slate-700 text-white'
+                        : 'bg-slate-200 text-slate-900'
+                      : period.isNight
+                        ? 'hover:bg-slate-800 text-slate-200'
+                        : 'hover:bg-slate-100 text-slate-700'
+                  }`}
+                >
+                  <span
+                    className="w-4 h-1.5 rounded-sm shrink-0"
+                    style={{ backgroundColor: item.swatch }}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </aside>

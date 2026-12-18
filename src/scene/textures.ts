@@ -379,3 +379,119 @@ export function createHighwayTexture(maxAnisotropy: number): THREE.CanvasTexture
   tex.repeat.set(14, 1);
   return tex;
 }
+
+/** Standard circular No Parking traffic sign (เครื่องหมายห้ามจอด) */
+export function createNoParkingSignTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.clearRect(0, 0, 256, 256);
+
+  // White outer ring
+  ctx.beginPath();
+  ctx.arc(128, 128, 122, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+
+  // Vivid red outer border ring
+  ctx.beginPath();
+  ctx.arc(128, 128, 114, 0, Math.PI * 2);
+  ctx.fillStyle = '#dc2626';
+  ctx.fill();
+
+  // Blue inner disc (Thai / international No Parking standard)
+  ctx.beginPath();
+  ctx.arc(128, 128, 86, 0, Math.PI * 2);
+  ctx.fillStyle = '#1d4ed8';
+  ctx.fill();
+
+  // Bold red diagonal prohibition bar
+  ctx.save();
+  ctx.translate(128, 128);
+  ctx.rotate(-Math.PI / 4);
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(-100, -14, 200, 28);
+  ctx.restore();
+
+  return finalizeColorTexture(canvas, maxAnisotropy);
+}
+
+/** High-visibility Thai road strip banner texture (e.g. ห้ามจอดตลอดแนว / ที่จอดรถผู้อำนวยการ) */
+export function createRoadStripTextTexture(
+  text: string,
+  bgColor: string,
+  textColor: string,
+  borderColor: string,
+  maxAnisotropy: number
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 192;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, 1024, 192);
+
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 1008, 176);
+
+  ctx.fillStyle = textColor;
+  ctx.font = '800 84px "Prompt", "Sarabun", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 512, 98);
+
+  return finalizeColorTexture(canvas, maxAnisotropy);
+}
+
+/** Upright parking sign board with prominent P icon and Thai zone label */
+export function createParkingSignBoardTexture(
+  label: string,
+  bgColor: string,
+  textColor: string,
+  badgeBg: string,
+  badgeColor: string,
+  maxAnisotropy: number
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 240;
+  const ctx = canvas.getContext('2d')!;
+
+  // Background & crisp white border
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, 0, 640, 240);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, 620, 220);
+
+  // Left circular P badge
+  ctx.beginPath();
+  ctx.arc(98, 120, 62, 0, Math.PI * 2);
+  ctx.fillStyle = badgeBg;
+  ctx.fill();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+
+  ctx.fillStyle = badgeColor;
+  ctx.font = '800 78px "Prompt", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('P', 98, 124);
+
+  // Thai text label on the right
+  ctx.fillStyle = textColor;
+  ctx.font = '700 44px "Prompt", "Sarabun", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ที่จอดรถ', 392, 86);
+  ctx.font = '800 50px "Prompt", "Sarabun", sans-serif';
+  ctx.fillText(label, 392, 154);
+
+  return finalizeColorTexture(canvas, maxAnisotropy);
+}
+

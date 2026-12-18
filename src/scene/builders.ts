@@ -5,7 +5,10 @@ import {
   createFootballPitchTexture,
   createHighwayTexture,
   createLightPoolTexture,
+  createNoParkingSignTexture,
+  createParkingSignBoardTexture,
   createPlaqueTexture,
+  createRoadStripTextTexture,
   createSchoolSignTexture,
   createThaiFlagTexture,
 } from './textures';
@@ -842,6 +845,91 @@ function createSmallGazebo(): THREE.Group {
   return group;
 }
 
+/** Cute single-story Janitor's Office (สำนักงานภารโรง) */
+function createJanitorOffice(
+  windowMat: THREE.MeshStandardMaterial,
+  maxAnisotropy: number
+): THREE.Group {
+  const group = new THREE.Group();
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.72 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.55 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5, flatShading: true });
+  const doorMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 });
+  const porchMat = new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.85 });
+
+  // Raised concrete foundation + front porch step
+  const base = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.32, 5.2), porchMat);
+  base.position.set(0, 0.16, 0.2);
+  group.add(base);
+
+  // Main building body
+  const body = new THREE.Mesh(new THREE.BoxGeometry(6.6, 2.75, 4.2), wallMat);
+  body.position.y = 0.32 + 1.375;
+  group.add(body);
+
+  // Fresh green lower accent band
+  const band = new THREE.Mesh(new THREE.BoxGeometry(6.68, 0.55, 4.28), trimMat);
+  band.position.y = 0.32 + 0.275;
+  group.add(band);
+
+  // Green gabled roof
+  const roof = createGabledRoof(5.0, 7.5, 1.45, roofMat, 0xfef9c3);
+  roof.rotation.y = Math.PI / 2;
+  roof.position.y = 0.32 + 2.75;
+  group.add(roof);
+
+  // Front wooden door & illuminated windows (south-facing +Z toward back road)
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.95, 0.14), doorMat);
+  door.position.set(0, 0.32 + 0.975, 2.12);
+  group.add(door);
+
+  for (const wx of [-2.05, 2.05]) {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.12, 0.14), trimMat);
+    frame.position.set(wx, 0.32 + 1.65, 2.12);
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.94, 0.18), windowMat);
+    pane.position.set(wx, 0.32 + 1.65, 2.14);
+    group.add(frame, pane);
+  }
+
+  // Front porch overhang posts
+  for (const px of [-2.9, 2.9]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.35, 0.18), trimMat);
+    post.position.set(px, 0.32 + 1.175, 2.55);
+    group.add(post);
+  }
+
+  // Prominent 3D Thai sign plaque ("สำนักงานภารโรง") on front fascia
+  const plaqueTex = createPlaqueTexture('สำนักงานภารโรง', '#15803d', '#ffffff', maxAnisotropy);
+  const plaqueBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(4.2, 0.92, 0.14),
+    new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 })
+  );
+  plaqueBoard.position.set(0, 3.35, 2.35);
+  const plaqueFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.08, 0.84),
+    new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.4 })
+  );
+  plaqueFace.position.set(0, 3.35, 2.43);
+  group.add(plaqueBoard, plaqueFace);
+
+  // Cute small green wheelbarrow / maintenance cart parked beside the office
+  const cartBody = new THREE.Mesh(
+    new THREE.BoxGeometry(1.05, 0.45, 0.72),
+    new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.5 })
+  );
+  cartBody.position.set(4.1, 0.52, 0.6);
+  const wheel = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.22, 0.22, 0.12, 8),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+  );
+  wheel.rotation.x = Math.PI / 2;
+  wheel.position.set(4.55, 0.22, 0.6);
+  group.add(cartBody, wheel);
+
+  setShadowRecursive(group, true, true);
+  return group;
+}
+
 /** Cute multi-part low-poly car for ถนน เทิง - เชียงราย */
 function createLowPolyCar(
   bodyColor: number,
@@ -1079,8 +1167,340 @@ export function buildSchoolCampus(
   // Dedicated paved walkway crossing the back road behind Building 1 into the twin Women's Restrooms
   addWalkway(-30.5, -28.6, 2.8, 6.4);
   addWalkway(-30.5, -31.8, 10.2, 2.4);
+  // Paved walkway crossing the back road into สำนักงานภารโรง (Janitor's Office)
+  addWalkway(-13.5, -28.6, 2.6, 6.2);
   // Paved walkway crossing the back road into the Agriculture Plot & green-roofed Men's Restroom
   addWalkway(34.8, -28.6, 2.4, 6.4);
+
+  // =========================================================================
+  // 2B. TRAFFIC MARKINGS: NO PARKING (RED), DIRECTOR PARKING (BLUE), DEPUTY DIRECTOR PARKING (YELLOW)
+  // =========================================================================
+  const noParkingRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6 });
+  const directorBlueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.6 });
+  const deputyYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.55 });
+  const signPostMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.65 });
+
+  const noParkingDiscTex = createNoParkingSignTexture(maxAnisotropy);
+  const noParkingDiscMat = new THREE.MeshStandardMaterial({
+    map: noParkingDiscTex,
+    transparent: true,
+    roughness: 0.35,
+    side: THREE.DoubleSide,
+  });
+  const noParkingLongTex = createRoadStripTextTexture(
+    'ห้ามจอดตลอดแนว',
+    '#dc2626',
+    '#ffffff',
+    '#ffffff',
+    maxAnisotropy
+  );
+  const noParkingLongPlaqueTex = createPlaqueTexture('ห้ามจอดตลอดแนว', '#dc2626', '#ffffff', maxAnisotropy);
+
+  const directorStripTex = createRoadStripTextTexture(
+    'ที่จอดรถผู้อำนวยการ',
+    '#1d4ed8',
+    '#ffffff',
+    '#bfdbfe',
+    maxAnisotropy
+  );
+  const directorBoardTex = createParkingSignBoardTexture(
+    'ผู้อำนวยการ',
+    '#1d4ed8',
+    '#ffffff',
+    '#ffffff',
+    '#1d4ed8',
+    maxAnisotropy
+  );
+
+  const deputyStripTex = createRoadStripTextTexture(
+    'ที่จอดรถรองผู้อำนวยการ',
+    '#facc15',
+    '#0f172a',
+    '#ffffff',
+    maxAnisotropy
+  );
+  const deputyBoardTex = createParkingSignBoardTexture(
+    'รองผู้อำนวยการ',
+    '#facc15',
+    '#0f172a',
+    '#0f172a',
+    '#facc15',
+    maxAnisotropy
+  );
+
+  /** Places an upright circular No Parking sign (and optional "ห้ามจอดตลอดแนว" plaque below it) */
+  const placeNoParkingSign = (x: number, z: number, rotY: number, withLongText: boolean) => {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 2.55, 8), signPostMat);
+    post.position.y = 1.275;
+    g.add(post);
+
+    const discGeo = new THREE.CircleGeometry(0.62, 20);
+    const discFront = new THREE.Mesh(discGeo, noParkingDiscMat);
+    discFront.position.set(0, 2.45, 0.05);
+    const discBack = new THREE.Mesh(discGeo, noParkingDiscMat);
+    discBack.rotation.y = Math.PI;
+    discBack.position.set(0, 2.45, -0.05);
+    g.add(discFront, discBack);
+
+    if (withLongText) {
+      const plate = new THREE.Mesh(
+        new THREE.BoxGeometry(2.15, 0.56, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 })
+      );
+      plate.position.set(0, 1.52, 0);
+      const faceMat = new THREE.MeshStandardMaterial({ map: noParkingLongPlaqueTex, roughness: 0.4 });
+      const f1 = new THREE.Mesh(new THREE.PlaneGeometry(2.08, 0.5), faceMat);
+      f1.position.set(0, 1.52, 0.045);
+      const f2 = new THREE.Mesh(new THREE.PlaneGeometry(2.08, 0.5), faceMat);
+      f2.rotation.y = Math.PI;
+      f2.position.set(0, 1.52, -0.045);
+      g.add(plate, f1, f2);
+    }
+
+    setShadowRecursive(g, true, false);
+    campusRoot.add(g);
+  };
+
+  /** Draws a vivid red No Parking curb stripe with signs & optional "ห้ามจอดตลอดแนว" ground banner */
+  const addNoParkingZone = (
+    x1: number,
+    z1: number,
+    x2: number,
+    z2: number,
+    opts: { isLong: boolean; signFacingY: number; textOffsetX?: number; textOffsetZ?: number }
+  ) => {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const mx = (x1 + x2) / 2;
+    const mz = (z1 + z2) / 2;
+    const isHorizontal = Math.abs(dx) >= Math.abs(dz);
+
+    // Bold vivid red curb line
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(isHorizontal ? len : 0.48, 0.06, isHorizontal ? 0.48 : len),
+      noParkingRedMat
+    );
+    stripe.position.set(mx, 0.1, mz);
+    campusRoot.add(stripe);
+
+    if (opts.isLong) {
+      // Place 2 circular No Parking signs with "ห้ามจอดตลอดแนว" sub-plaques along the long stretch
+      for (const t of [0.27, 0.73]) {
+        const sx = x1 + dx * t;
+        const sz = z1 + dz * t;
+        placeNoParkingSign(sx, sz, opts.signFacingY, true);
+      }
+
+      // Crisp ground-level red text strip "ห้ามจอดตลอดแนว" readable from overhead
+      const stripLen = Math.min(len * 0.48, 12.5);
+      const groundLabel = new THREE.Mesh(
+        new THREE.PlaneGeometry(stripLen, 2.05),
+        new THREE.MeshBasicMaterial({ map: noParkingLongTex })
+      );
+      groundLabel.rotation.x = -Math.PI / 2;
+      if (!isHorizontal) {
+        groundLabel.rotation.z = Math.PI / 2;
+      }
+      groundLabel.position.set(mx + (opts.textOffsetX ?? 0), 0.135, mz + (opts.textOffsetZ ?? 0));
+      campusRoot.add(groundLabel);
+    } else {
+      // Single circular No Parking sign at midpoint for shorter red stretches
+      placeNoParkingSign(mx, mz, opts.signFacingY, false);
+    }
+  };
+
+  /** Places an upright blue or yellow P Parking signboard */
+  const placeParkingSign = (x: number, z: number, rotY: number, kind: 'director' | 'deputy') => {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = rotY;
+
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 2.35, 8), signPostMat);
+    post.position.y = 1.175;
+    g.add(post);
+
+    const boardColor = kind === 'director' ? 0x1d4ed8 : 0xfacc15;
+    const boardTex = kind === 'director' ? directorBoardTex : deputyBoardTex;
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(2.5, 0.98, 0.1),
+      new THREE.MeshStandardMaterial({ color: boardColor, roughness: 0.4 })
+    );
+    board.position.y = 2.18;
+    const faceMat = new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.35 });
+    const f1 = new THREE.Mesh(new THREE.PlaneGeometry(2.44, 0.92), faceMat);
+    f1.position.set(0, 2.18, 0.055);
+    const f2 = new THREE.Mesh(new THREE.PlaneGeometry(2.44, 0.92), faceMat);
+    f2.rotation.y = Math.PI;
+    f2.position.set(0, 2.18, -0.055);
+    g.add(board, f1, f2);
+
+    setShadowRecursive(g, true, false);
+    campusRoot.add(g);
+  };
+
+  /** Draws a blue (Director) or yellow (Deputy Director) parking curb line, bay ticks, ground label & upright P sign */
+  const addParkingZone = (
+    x1: number,
+    z1: number,
+    x2: number,
+    z2: number,
+    kind: 'director' | 'deputy',
+    opts: {
+      signFacingY: number;
+      bayDirX?: number;
+      bayDirZ?: number;
+      signCount?: number;
+      textOffsetX?: number;
+      textOffsetZ?: number;
+    }
+  ) => {
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+    const len = Math.hypot(dx, dz);
+    const mx = (x1 + x2) / 2;
+    const mz = (z1 + z2) / 2;
+    const isHorizontal = Math.abs(dx) >= Math.abs(dz);
+    const lineMat = kind === 'director' ? directorBlueMat : deputyYellowMat;
+    const stripTex = kind === 'director' ? directorStripTex : deputyStripTex;
+
+    // Bold vivid colored curb line
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(isHorizontal ? len : 0.48, 0.06, isHorizontal ? 0.48 : len),
+      lineMat
+    );
+    stripe.position.set(mx, 0.1, mz);
+    campusRoot.add(stripe);
+
+    // Painted parking bay dividers extending into the road edge
+    const tickCount = Math.max(2, Math.floor(len / 4.2));
+    for (let i = 0; i <= tickCount; i++) {
+      const t = i / tickCount;
+      const tx = x1 + dx * t;
+      const tz = z1 + dz * t;
+      const tick = new THREE.Mesh(
+        new THREE.BoxGeometry(isHorizontal ? 0.18 : 1.35, 0.05, isHorizontal ? 1.35 : 0.18),
+        lineMat
+      );
+      tick.position.set(
+        tx + (opts.bayDirX ?? 0) * 0.65,
+        0.095,
+        tz + (opts.bayDirZ ?? 0) * 0.65
+      );
+      campusRoot.add(tick);
+    }
+
+    // Upright P sign(s) + ground-painted text strip(s)
+    const count = opts.signCount ?? 1;
+    for (let i = 0; i < count; i++) {
+      const t = count === 1 ? 0.5 : (i + 0.5) / count;
+      const sx = x1 + dx * t;
+      const sz = z1 + dz * t;
+      placeParkingSign(sx, sz, opts.signFacingY, kind);
+
+      const stripLen = Math.min((len / count) * 0.65, 10.5);
+      const groundStrip = new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.max(5.8, stripLen), 1.6),
+        new THREE.MeshBasicMaterial({ map: stripTex })
+      );
+      groundStrip.rotation.x = -Math.PI / 2;
+      if (!isHorizontal) {
+        groundStrip.rotation.z = Math.PI / 2;
+      }
+      groundStrip.position.set(
+        sx + (opts.textOffsetX ?? 0),
+        0.13,
+        sz + (opts.textOffsetZ ?? 0)
+      );
+      campusRoot.add(groundStrip);
+    }
+  };
+
+  // --- RED NO PARKING ZONES (ตามเส้นสีแดงในภาพ) ---
+  // 1. Long Left Exit Road (ห้ามจอดตลอดแนว)
+  addNoParkingZone(-44.2, 34.8, -44.2, 4.7, {
+    isLong: true,
+    signFacingY: Math.PI / 2,
+    textOffsetX: -1.45,
+  });
+  // 2. Long Right Entrance Road (ห้ามจอดตลอดแนว)
+  addNoParkingZone(23.1, 34.5, 23.1, 4.8, {
+    isLong: true,
+    signFacingY: -Math.PI / 2,
+    textOffsetX: 1.45,
+  });
+  // 3. Short Central Avenue corner above front Petanque court
+  addNoParkingZone(-44.1, 4.65, -38.6, 4.65, {
+    isLong: false,
+    signFacingY: 0,
+  });
+  // 4. Short Central Avenue right in front of Flagpole
+  addNoParkingZone(-24.4, 4.65, -20.6, 4.65, {
+    isLong: false,
+    signFacingY: 0,
+  });
+  // 5. Short Central Avenue right of the 3 brown gazebos
+  addNoParkingZone(-4.4, 4.65, 2.0, 4.65, {
+    isLong: false,
+    signFacingY: 0,
+  });
+  registerClickable('no-parking-zone', 23.1, 1.5, 19.5, 4.2, 3.2, 28);
+  registerClickable('no-parking-zone', -44.2, 1.5, 19.5, 4.2, 3.2, 28);
+
+  // --- BLUE DIRECTOR PARKING ZONES (สีน้ำเงิน ที่จอดรถผู้อำนวยการ) ---
+  // 1. East side of Building 3 (between อาคาร 3 สักเพชร and หอประชุม)
+  addParkingZone(0.55, -15.5, 0.55, -4.5, 'director', {
+    signFacingY: Math.PI / 2,
+    bayDirX: 1,
+    textOffsetX: 1.25,
+  });
+  // 2. Central Avenue in front of Command Pavilion
+  addParkingZone(-38.0, 4.65, -25.0, 4.65, 'director', {
+    signFacingY: 0,
+    bayDirZ: -1,
+    textOffsetZ: -1.25,
+  });
+  // 3. Central Avenue in front of the 3 brown gazebos
+  addParkingZone(-19.8, 4.65, -5.0, 4.65, 'director', {
+    signFacingY: 0,
+    bayDirZ: -1,
+    textOffsetZ: -1.25,
+  });
+  // 4. Central Avenue in front of Green Shelter & Futsal court
+  addParkingZone(2.8, 4.65, 22.2, 4.65, 'director', {
+    signFacingY: 0,
+    bayDirZ: -1,
+    textOffsetZ: -1.25,
+  });
+  registerClickable('parking-director', 12.5, 1.5, 4.0, 19, 3.0, 4.0);
+  registerClickable('parking-director', 1.2, 1.5, -10.0, 3.8, 3.0, 11);
+
+  // --- YELLOW DEPUTY DIRECTOR PARKING ZONES (สีเหลือง ที่จอดรถรองผู้อำนวยการ) ---
+  // 1. Long Back Road behind Buildings 1, 2, 3 & Basketball court
+  addParkingZone(-34.0, -22.85, 23.0, -22.85, 'deputy', {
+    signFacingY: 0,
+    bayDirZ: -1,
+    signCount: 2,
+    textOffsetZ: -1.25,
+  });
+  // 2. Road between Building 1 สักทอง & Building 2 สักเงิน
+  addParkingZone(-25.8, -18.5, -25.8, -2.0, 'deputy', {
+    signFacingY: Math.PI / 2,
+    bayDirX: 1,
+    textOffsetX: 1.25,
+  });
+  // 3. Entrance Road right in front of โรงอาหารโรงเรียน
+  addParkingZone(28.0, 9.0, 28.0, 22.5, 'deputy', {
+    signFacingY: -Math.PI / 2,
+    bayDirX: -1,
+    textOffsetX: -1.25,
+  });
+  registerClickable('parking-deputy', -6.0, 1.5, -23.5, 52, 3.0, 4.0);
+  registerClickable('parking-deputy', 27.6, 1.5, 15.8, 3.6, 3.0, 13.5);
 
   // =========================================================================
   // 3. SCHOOL FENCE, ENTRANCE ARCHWAY, SIGN WALL, GATES & TEMPLE ACROSS ROAD
@@ -1155,22 +1575,19 @@ export function buildSchoolCampus(
   campusRoot.add(westBackGate);
   registerClickable('west-back-gate', -52.0, 2.0, -24.5, 4.5, 4.2, 7.5);
 
-  // Main School Entrance Archway + Large Thai Sign Wall (โรงเรียนห้วยสักวิทยาคม)
+  // Main School Entrance Pillars ONLY (ซุ้มด้านบนถูกถอดออก เหลือเฉพาะเสาคู่) + Large Thai Sign Wall + Guard Booth behind sign
   const entranceGroup = new THREE.Group();
   for (const px of [22.7, 28.3]) {
     const pBase = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.6, 1.1), pillarCream);
     pBase.position.set(px, 1.8, 35.5);
     const pCap = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.35, 1.35), greenTrim);
     pCap.position.set(px, 3.7, 35.5);
+    const pGoldRing = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.12, 1.22), goldTrim);
+    pGoldRing.position.set(px, 3.48, 35.5);
     const pOrb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), lampBulbMaterial);
     pOrb.position.set(px, 4.1, 35.5);
-    entranceGroup.add(pBase, pCap, pOrb);
+    entranceGroup.add(pBase, pCap, pGoldRing, pOrb);
   }
-  const archBeam = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.65, 0.85), greenTrim);
-  archBeam.position.set(25.5, 3.65, 35.5);
-  const archGold = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.14, 0.92), goldTrim);
-  archGold.position.set(25.5, 4.02, 35.5);
-  entranceGroup.add(archBeam, archGold);
 
   // Prominent School Sign Wall right beside the entrance (x: 28.8 -> 35.0)
   const signWallBase = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.5, 0.65), pillarCream);
@@ -1184,9 +1601,39 @@ export function buildSchoolCampus(
   signFaceBack.position.set(31.9, 1.42, 35.15);
   entranceGroup.add(signWallBase, signCap, signFace, signFaceBack);
 
+  // ป้อมยาม (Guard Booth) positioned directly behind the school sign wall!
+  const mainGuardBooth = new THREE.Group();
+  mainGuardBooth.position.set(31.9, 0, 32.8);
+  const gbPlinth = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.22, 2.5), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 }));
+  gbPlinth.position.y = 0.11;
+  const gbBody = new THREE.Mesh(new THREE.BoxGeometry(2.5, 2.35, 2.1), pillarCream);
+  gbBody.position.y = 0.22 + 1.175;
+  const gbBand = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.52, 2.18), greenTrim);
+  gbBand.position.y = 0.22 + 0.26;
+  const gbWinWrap = new THREE.Mesh(new THREE.BoxGeometry(2.56, 0.85, 1.55), windowMatWarm);
+  gbWinWrap.position.y = 1.72;
+  const gbWinFront = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.85, 2.16), windowMatWarm);
+  gbWinFront.position.y = 1.72;
+  const gbRoof = new THREE.Mesh(
+    new THREE.ConeGeometry(2.35, 1.05, 4),
+    new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5, flatShading: true })
+  );
+  gbRoof.rotation.y = Math.PI / 4;
+  gbRoof.position.y = 3.08;
+  const gbPlaqueTex = createPlaqueTexture('ป้อมยาม', '#15803d', '#ffffff', maxAnisotropy);
+  const gbPlaque = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.7, 0.45),
+    new THREE.MeshStandardMaterial({ map: gbPlaqueTex, roughness: 0.4 })
+  );
+  gbPlaque.position.set(-1.3, 2.42, 0);
+  gbPlaque.rotation.y = -Math.PI / 2;
+  mainGuardBooth.add(gbPlinth, gbBody, gbBand, gbWinWrap, gbWinFront, gbRoof, gbPlaque);
+  entranceGroup.add(mainGuardBooth);
+
   setShadowRecursive(entranceGroup, true, true);
   campusRoot.add(entranceGroup);
-  registerClickable('school-entrance', 28.0, 2.2, 35.5, 13.5, 4.5, 4);
+  registerClickable('school-entrance', 26.8, 2.2, 35.5, 11.5, 4.5, 3.2);
+  registerClickable('guard-booth', 31.9, 1.8, 32.8, 3.6, 3.8, 3.2);
 
   // South-West Exit Gate (ทางออก) + Guard Booth
   const exitSouthGroup = new THREE.Group();
@@ -1290,6 +1737,12 @@ export function buildSchoolCampus(
   }
   registerClickable('restroom-female', -30.5, 2, -34.8, 10.4, 4.5, 6.2);
 
+  // สำนักงานภารโรง (Janitor's Office — positioned at the green circle north of the Back Road)
+  const janitorOffice = createJanitorOffice(windowMatGold, maxAnisotropy);
+  janitorOffice.position.set(-13.5, 0, -33.2);
+  campusRoot.add(janitorOffice);
+  registerClickable('janitor-office', -13.5, 2.4, -33.2, 7.6, 5.0, 5.4);
+
   // ห้องน้ำชายคู่ 2 หลังต่อหลังกันด้านหลังสนามเปตอง (เอาด้านซ้ายเป็นหลัง หันหน้าออกทางขวาเข้าสู่สนาม)
   for (const mz of [-14.2, -18.0]) {
     const restroomMaleBack = createRestroomBuilding({
@@ -1372,22 +1825,32 @@ export function buildSchoolCampus(
     campusRoot.add(gz);
   }
 
-  // Covered green-roofed bench shelter east of the 3 gazebos
+  // ศาลาสีเขียว (Moved right next to สนามฟุตซอล as requested!)
   const shelter = new THREE.Group();
-  shelter.position.set(-1.5, 0, 7.2);
+  shelter.position.set(7.5, 0, 8.2);
+  const shBase = new THREE.Mesh(
+    new THREE.BoxGeometry(4.6, 0.24, 2.6),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 })
+  );
+  shBase.position.y = 0.12;
   const shRoof = new THREE.Mesh(
-    new THREE.BoxGeometry(4.4, 0.25, 2.2),
+    new THREE.BoxGeometry(4.9, 0.28, 2.8),
     new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 })
   );
-  shRoof.position.y = 2.1;
-  shelter.add(shRoof);
-  for (const px of [-1.9, 1.9]) {
-    for (const pz of [-0.85, 0.85]) {
+  shRoof.position.y = 2.25;
+  const shBench = new THREE.Mesh(
+    new THREE.BoxGeometry(3.6, 0.42, 0.72),
+    new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 })
+  );
+  shBench.position.set(0, 0.45, 0);
+  shelter.add(shBase, shRoof, shBench);
+  for (const px of [-2.0, 2.0]) {
+    for (const pz of [-1.0, 1.0]) {
       const p = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.08, 2.05, 6),
+        new THREE.CylinderGeometry(0.09, 0.09, 2.15, 6),
         new THREE.MeshStandardMaterial({ color: 0xf1f5f9 })
       );
-      p.position.set(px, 1.025, pz);
+      p.position.set(px, 0.24 + 1.05, pz);
       shelter.add(p);
     }
   }
@@ -1879,8 +2342,8 @@ export function buildSchoolCampus(
     [20, -40.5, 1.2],
     [10, -34, 1.15],
     [-3, -34, 1.25],
-    [-16, -34, 1.2],
-    [-23.2, -32.5, 1.15],
+    [-21.2, -34.2, 1.15],
+    [-24.2, -32.5, 1.1],
     [-37.8, -32.5, 1.2],
     [-44.5, -31, 1.2],
     [-49.5, -18, 1.25],
@@ -1999,9 +2462,10 @@ export function buildSchoolCampus(
     [-11.4, -4],
     [2.1, -4],
     [22.5, -2],
-    // Walkway behind Building 1 leading to twin Women's Restrooms
+    // Walkway behind Building 1 leading to twin Women's Restrooms & Janitor's Office
     [-32.2, -27.5],
     [-32.2, -31.8],
+    [-11.2, -27.5],
   ];
 
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.6 });
